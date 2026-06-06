@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+// ===== FIREBASE CONFIG =====
+const firebaseConfig = {
+  apiKey: "AIzaSyAm16cSVG5SEFxZSZ8qy0m9c-ZayRvBVU8",
+  authDomain: "madiluiot.firebaseapp.com",
+  databaseURL: "https://madiluiot-default-rtdb.firebaseio.com",
+  projectId: "madiluiot",
+  storageBucket: "madiluiot.firebasestorage.app",
+  messagingSenderId: "112197439595",
+  appId: "1:112197439595:web:402a7fa65b9ab7cdfde12e"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+// ===== CONTROL =====
+window.setRelay = (id, val) => {
+  set(ref(db, "/" + id), val);
+};
+
+// ===== LIVE DATA =====
+onValue(ref(db, "/motion"), (snap) => {
+  document.getElementById("motion").innerText = snap.val();
+});
+
+onValue(ref(db, "/temp"), (snap) => {
+  document.getElementById("temp").innerText = snap.val();
+});
+
+onValue(ref(db, "/hum"), (snap) => {
+  document.getElementById("hum").innerText = snap.val();
+});
+</script>
+
+<style>
+body {
+  margin:0;
+  font-family:Arial;
+  background:#0a0f1f;
+  color:white;
+}
+
+.header {
+  padding:20px;
+  text-align:center;
+  font-size:22px;
+  background:#111827;
+}
+
+.grid {
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:10px;
+  padding:20px;
+}
+
+.card {
+  background:#1f2937;
+  padding:15px;
+  border-radius:15px;
+  text-align:center;
+}
+
+button {
+  margin-top:10px;
+  padding:10px;
+  border:none;
+  border-radius:10px;
+}
+
+.on { background:green; }
+.off { background:red; }
+</style>
+</head>
+
+<body>
+
+<div class="header">🔥 Madilu IoT Dashboard</div>
+
+<div class="grid">
+
+<div class="card">
+Motion
+<div id="motion">--</div>
+</div>
+
+<div class="card">
+Temp
+<div id="temp">--</div>
+</div>
+
+<div class="card">
+Humidity
+<div id="hum">--</div>
+</div>
+
+<div class="card">
+Nova Light
+<button class="on" onclick="setRelay('relay12', true)">ON</button>
+<button class="off" onclick="setRelay('relay12', false)">OFF</button>
+</div>
+
+</div>
+
+</body>
+</html>
