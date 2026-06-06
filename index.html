@@ -1,114 +1,171 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+<title>Madilu IoT Dashboard</title>
+
+<link rel="manifest" href="manifest.json">
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial;
+  background: #0b0f1a;
+  color: white;
+}
+
+.header {
+  padding: 20px;
+  text-align: center;
+  background: #111827;
+  font-size: 22px;
+  font-weight: bold;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  padding: 10px;
+}
+
+.card {
+  background: #1f2937;
+  padding: 15px;
+  border-radius: 15px;
+}
+
+.value {
+  font-size: 20px;
+  color: #22c55e;
+}
+
+.relays {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+button {
+  padding: 10px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.on { background: #22c55e; }
+.off { background: #ef4444; }
+.small { font-size: 12px; opacity: 0.8; }
+
+.status {
+  font-size: 18px;
+}
+
+.badge {
+  padding: 5px 10px;
+  border-radius: 8px;
+  display: inline-block;
+}
+
+.green { background: #16a34a; }
+.red { background: #dc2626; }
+
+</style>
+</head>
+
+<body>
+
+<div class="header">🔥 Madilu IoT Control Panel</div>
+
+<div class="grid">
+
+  <div class="card">
+    🌡 Temperature<br>
+    <div class="value" id="temp">--</div>
+  </div>
+
+  <div class="card">
+    💧 Humidity<br>
+    <div class="value" id="hum">--</div>
+  </div>
+
+  <div class="card">
+    🚶 Motion<br>
+    <div id="motion" class="status">--</div>
+  </div>
+
+  <div class="card">
+    📡 System Status<br>
+    <div id="wifi" class="status">Online</div>
+  </div>
+
+</div>
+
+<div class="card" style="margin:10px;">
+  ⚡ Relays Control
+  <div class="relays" id="relayBox"></div>
+</div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 
 // ===== FIREBASE CONFIG =====
 const firebaseConfig = {
   apiKey: "AIzaSyAm16cSVG5SEFxZSZ8qy0m9c-ZayRvBVU8",
   authDomain: "madiluiot.firebaseapp.com",
   databaseURL: "https://madiluiot-default-rtdb.firebaseio.com",
-  projectId: "madiluiot",
-  storageBucket: "madiluiot.firebasestorage.app",
-  messagingSenderId: "112197439595",
-  appId: "1:112197439595:web:402a7fa65b9ab7cdfde12e"
+  projectId: "madiluiot"
 };
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
-// ===== CONTROL =====
-window.setRelay = (id, val) => {
-  set(ref(db, "/" + id), val);
-};
-
 // ===== LIVE DATA =====
-onValue(ref(db, "/motion"), (snap) => {
-  document.getElementById("motion").innerText = snap.val();
+const temp = document.getElementById("temp");
+const hum = document.getElementById("hum");
+const motion = document.getElementById("motion");
+
+// sensors
+onValue(ref(db, "temp"), (s) => temp.innerText = s.val() ?? "-- °C");
+onValue(ref(db, "hum"), (s) => hum.innerText = s.val() ?? "-- %");
+
+onValue(ref(db, "motion"), (s) => {
+  motion.innerHTML = s.val() === "true"
+    ? '<span class="badge green">Detected</span>'
+    : '<span class="badge red">No Motion</span>';
 });
 
-onValue(ref(db, "/temp"), (snap) => {
-  document.getElementById("temp").innerText = snap.val();
-});
+// ===== RELAYS UI =====
+const relayBox = document.getElementById("relayBox");
 
-onValue(ref(db, "/hum"), (snap) => {
-  document.getElementById("hum").innerText = snap.val();
-});
+for (let i = 0; i < 12; i++) {
+  const btn = document.createElement("button");
+  btn.innerText = "R" + (i+1);
+  btn.className = "off";
+
+  btn.onclick = () => {
+    const newState = btn.classList.contains("off");
+
+    set(ref(db, "relay" + i), newState ? "true" : "false");
+
+    btn.className = newState ? "on" : "off";
+  };
+
+  relayBox.appendChild(btn);
+
+  // live sync state
+  onValue(ref(db, "relay" + i), (s) => {
+    const v = s.val();
+    btn.className = v === "true" ? "on" : "off";
+  });
+}
+
 </script>
-
-<style>
-body {
-  margin:0;
-  font-family:Arial;
-  background:#0a0f1f;
-  color:white;
-}
-
-.header {
-  padding:20px;
-  text-align:center;
-  font-size:22px;
-  background:#111827;
-}
-
-.grid {
-  display:grid;
-  grid-template-columns:repeat(2,1fr);
-  gap:10px;
-  padding:20px;
-}
-
-.card {
-  background:#1f2937;
-  padding:15px;
-  border-radius:15px;
-  text-align:center;
-}
-
-button {
-  margin-top:10px;
-  padding:10px;
-  border:none;
-  border-radius:10px;
-}
-
-.on { background:green; }
-.off { background:red; }
-</style>
-</head>
-
-<body>
-
-<div class="header">🔥 Madilu IoT Dashboard</div>
-
-<div class="grid">
-
-<div class="card">
-Motion
-<div id="motion">--</div>
-</div>
-
-<div class="card">
-Temp
-<div id="temp">--</div>
-</div>
-
-<div class="card">
-Humidity
-<div id="hum">--</div>
-</div>
-
-<div class="card">
-Nova Light
-<button class="on" onclick="setRelay('relay12', true)">ON</button>
-<button class="off" onclick="setRelay('relay12', false)">OFF</button>
-</div>
-
-</div>
 
 </body>
 </html>
