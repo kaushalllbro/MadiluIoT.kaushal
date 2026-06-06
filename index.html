@@ -1,170 +1,141 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Madilu IoT Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Madilu IoT Dashboard</title>
+  <link rel="manifest" href="manifest.json">
 
-<link rel="manifest" href="manifest.json">
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      background: #0f172a;
+      color: white;
+    }
 
-<style>
-body {
-  margin: 0;
-  font-family: Arial;
-  background: #0b0f1a;
-  color: white;
-}
+    header {
+      padding: 15px;
+      text-align: center;
+      background: #111827;
+      font-size: 20px;
+      font-weight: bold;
+    }
 
-.header {
-  padding: 20px;
-  text-align: center;
-  background: #111827;
-  font-size: 22px;
-  font-weight: bold;
-}
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 10px;
+    }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  padding: 10px;
-}
+    button {
+      padding: 15px;
+      border: none;
+      border-radius: 10px;
+      background: #1f2937;
+      color: white;
+      font-size: 14px;
+      cursor: pointer;
+    }
 
-.card {
-  background: #1f2937;
-  padding: 15px;
-  border-radius: 15px;
-}
+    .on {
+      background: #22c55e !important;
+    }
 
-.value {
-  font-size: 20px;
-  color: #22c55e;
-}
+    .card {
+      margin: 10px;
+      padding: 10px;
+      background: #1f2937;
+      border-radius: 10px;
+    }
 
-.relays {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-top: 10px;
-}
-
-button {
-  padding: 10px;
-  border: none;
-  border-radius: 10px;
-  cursor: pointer;
-  font-weight: bold;
-}
-
-.on { background: #22c55e; }
-.off { background: #ef4444; }
-.small { font-size: 12px; opacity: 0.8; }
-
-.status {
-  font-size: 18px;
-}
-
-.badge {
-  padding: 5px 10px;
-  border-radius: 8px;
-  display: inline-block;
-}
-
-.green { background: #16a34a; }
-.red { background: #dc2626; }
-
-</style>
+    .row {
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
 </head>
 
 <body>
 
-<div class="header">🔥 Madilu IoT Control Panel</div>
+<header>🔥 MADILU IoT CONTROL PANEL</header>
 
-<div class="grid">
-
-  <div class="card">
-    🌡 Temperature<br>
-    <div class="value" id="temp">--</div>
+<div class="card">
+  <div class="row">
+    <div>🌡 Temp: <span id="temp">--</span>°C</div>
+    <div>💧 Hum: <span id="hum">--</span>%</div>
   </div>
-
-  <div class="card">
-    💧 Humidity<br>
-    <div class="value" id="hum">--</div>
-  </div>
-
-  <div class="card">
-    🚶 Motion<br>
-    <div id="motion" class="status">--</div>
-  </div>
-
-  <div class="card">
-    📡 System Status<br>
-    <div id="wifi" class="status">Online</div>
-  </div>
-
+  <div>🚶 Motion: <span id="motion">--</span></div>
 </div>
 
-<div class="card" style="margin:10px;">
-  ⚡ Relays Control
-  <div class="relays" id="relayBox"></div>
-</div>
+<div class="grid" id="relays"></div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+import {
+  getDatabase,
+  ref,
+  onValue,
+  set
+} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 
-// ===== FIREBASE CONFIG =====
+// ================= FIREBASE CONFIG =================
 const firebaseConfig = {
-  apiKey: "AIzaSyAm16cSVG5SEFxZSZ8qy0m9c-ZayRvBVU8",
+  apiKey: "AIzaSyAm16cSVG5SEFxZSz8qy0m9c-ZayRvBVU8",
   authDomain: "madiluiot.firebaseapp.com",
   databaseURL: "https://madiluiot-default-rtdb.firebaseio.com",
-  projectId: "madiluiot"
+  projectId: "madiluiot",
+  storageBucket: "madiluiot.firebasestorage.app",
+  messagingSenderId: "112197439595",
+  appId: "1:112197439595:web:402a7fa65b9ab7cdfde12e"
 };
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
-// ===== LIVE DATA =====
-const temp = document.getElementById("temp");
-const hum = document.getElementById("hum");
-const motion = document.getElementById("motion");
-
-// sensors
-onValue(ref(db, "temp"), (s) => temp.innerText = s.val() ?? "-- °C");
-onValue(ref(db, "hum"), (s) => hum.innerText = s.val() ?? "-- %");
-
-onValue(ref(db, "motion"), (s) => {
-  motion.innerHTML = s.val() === "true"
-    ? '<span class="badge green">Detected</span>'
-    : '<span class="badge red">No Motion</span>';
-});
-
-// ===== RELAYS UI =====
-const relayBox = document.getElementById("relayBox");
+// ================= UI =================
+const relayGrid = document.getElementById("relays");
 
 for (let i = 0; i < 12; i++) {
   const btn = document.createElement("button");
-  btn.innerText = "R" + (i+1);
-  btn.className = "off";
+  btn.innerText = "Relay " + (i + 1);
+  btn.id = "r" + i;
 
   btn.onclick = () => {
-    const newState = btn.classList.contains("off");
-
-    set(ref(db, "relay" + i), newState ? "true" : "false");
-
-    btn.className = newState ? "on" : "off";
+    const current = btn.classList.contains("on");
+    set(ref(db, "relays/" + i), !current);
   };
 
-  relayBox.appendChild(btn);
-
-  // live sync state
-  onValue(ref(db, "relay" + i), (s) => {
-    const v = s.val();
-    btn.className = v === "true" ? "on" : "off";
-  });
+  relayGrid.appendChild(btn);
 }
 
+// ================= LIVE DATA =================
+onValue(ref(db, "relays"), (snap) => {
+  const data = snap.val();
+  if (!data) return;
+
+  for (let i = 0; i < 12; i++) {
+    const btn = document.getElementById("r" + i);
+    if (!btn) continue;
+
+    if (data[i]) btn.classList.add("on");
+    else btn.classList.remove("on");
+  }
+});
+
+onValue(ref(db, "temp"), (snap) => {
+  document.getElementById("temp").innerText = snap.val() ?? "--";
+});
+
+onValue(ref(db, "hum"), (snap) => {
+  document.getElementById("hum").innerText = snap.val() ?? "--";
+});
+
+onValue(ref(db, "motion"), (snap) => {
+  document.getElementById("motion").innerText =
+    snap.val() ? "Detected 🚨" : "Clear ✅";
+});
 </script>
 
 </body>
